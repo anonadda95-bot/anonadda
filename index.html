@@ -1390,7 +1390,7 @@ if(window.firebase&&FC&&FC.apiKey&&!/PASTE/.test(FC.apiKey)){
   firebase.initializeApp(FC);
   try{firebase.firestore().settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}
   let fbRes;window.__fbReady=new Promise(r=>fbRes=r);window.__fbRes=()=>fbRes();
-  if(FC.appCheckSiteKey&&!/PASTE/.test(FC.appCheckSiteKey)){try{firebase.appCheck().activate(FC.appCheckSiteKey,true)}catch(e){console.warn('App Check',e)}}
+  if(FC.appCheckSiteKey&&!/PASTE/.test(FC.appCheckSiteKey)){try{firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(FC.appCheckSiteKey),true)}catch(e){console.warn('App Check',e)}}
   firebase.auth().signInAnonymously().then(c=>{
    S.anon=c.user.uid;st.set('anon',S.anon);authed=true;db=firebase.firestore();
    window.__fbRes();

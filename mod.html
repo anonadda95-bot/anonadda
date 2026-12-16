@@ -76,7 +76,7 @@ const btn=(cls,label,fn)=>{const b=el('button',cls,label);b.type='button';b.oncl
 
 if(!window.firebase||!FC||!FC.apiKey||/PASTE/.test(FC.apiKey)){$('#cfgMsg').hidden=false;$('#gBtn').disabled=true}
 else{
- firebase.initializeApp(FC);try{firebase.firestore().settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}if(FC.appCheckSiteKey&&!/PASTE/.test(FC.appCheckSiteKey)){try{firebase.appCheck().activate(FC.appCheckSiteKey,true)}catch(e){}}db=firebase.firestore();
+ firebase.initializeApp(FC);try{firebase.firestore().settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}if(FC.appCheckSiteKey&&!/PASTE/.test(FC.appCheckSiteKey)){try{firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(FC.appCheckSiteKey),true)}catch(e){}}db=firebase.firestore();
  $('#gBtn').onclick=()=>firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>alertBox(e.message));
  const out=()=>firebase.auth().signOut();$('#out1').onclick=out;$('#out2').onclick=out;
  firebase.auth().onAuthStateChanged(async u=>{
