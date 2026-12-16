@@ -24,3 +24,7 @@
 Data is never deleted automatically. Moderators can still delete single messages, captions, clues or chats from `mod.html`.
 
 The full step-by-step guide is in the Anon Adda launch guide doc.
+
+## Publishing a change
+
+After editing the site files, run `python3 bump-version.py`, then commit and push. Anyone with the site open sees a bar asking them to refresh. The daily topics update does not need this: topics refresh on their own every 30 minutes.
