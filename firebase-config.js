@@ -8,5 +8,5 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "1052513906590",
   appId: "1:1052513906590:web:2748a0ec9c48bd9fdaf08f",
   // Spam-bot protection: Firebase console > App Check > register this web app with reCAPTCHA v3, then paste its SITE key here.
-  appCheckSiteKey: "PASTE_RECAPTCHA_V3_SITE_KEY"
+  appCheckSiteKey: "6Le8DUkuAAAAAGM6YMp_cXPiE_1TZbCilX3lBdGs"
 };
