@@ -383,7 +383,7 @@ body.ludo .qotd,body.ludo nav.band,body.ludo main.band,body.ludo .more{display:n
    <p class="dim" data-l="rules">Everyone rolls once to start: the highest roll goes first. Roll a 6 to bring a token out. A 6, a capture or reaching home gives another roll, but three 6s in a row ends your turn. Start and star squares are safe, and you need the exact number to reach home.</p>
   </div>
   <div id="lSearch" class="lcard" hidden>
-   <p class="lq" data-l="searching">Looking for players</p><p class="lbig" id="lWait">0:00</p><p class="dim" data-l="fill">If not enough people join within 20 seconds, computer players fill the empty seats.</p><div><button id="lCancel" type="button" data-l="cancel">Cancel</button></div>
+   <p class="lq" data-l="searching">Looking for players</p><p class="lbig" id="lWait">0:00</p><p class="dim" data-l="fill">If not enough people join within 45 seconds, computer players fill the empty seats.</p><div><button id="lCancel" type="button" data-l="cancel">Cancel</button></div>
   </div>
   <div id="lGame" class="lgame" hidden>
    <div class="lwrap"><div class="lchip" data-c="red"></div><div class="lchip r" data-c="green"></div><svg id="lBoard" viewBox="-0.3 -0.3 15.6 15.6" role="img" aria-label="Ludo board"></svg><div class="lchip" data-c="blue"></div><div class="lchip r" data-c="yellow"></div></div>
@@ -982,10 +982,10 @@ $('#ideaForm').addEventListener('submit',e=>{e.preventDefault();const a=$('#iA')
  w.textContent='';w.style.color='var(--g2)';w.textContent=L().ideaOk;setTimeout(()=>{w.textContent='';w.style.color=''},3000);$('#iA').value='';$('#iB').value=''});
 
 /* ===== Ludo ===== */
-const LT_={en:{title:'Ludo',back:'Back to debates',modeQ:'Choose a mode',m1:'1 vs 1',m2:'2 vs 2 (teams)',m3:'3 players',m4:'4 players',find:'Find random players',cpu:'Play vs computer',rules:'Everyone rolls once to start: the highest roll goes first. Roll a 6 to bring a token out. A 6, a capture or reaching home gives another roll, but three 6s in a row ends your turn. Start and star squares are safe, and you need the exact number to reach home.',searching:'Looking for players',fill:'If not enough people join within 20 seconds, computer players fill the empty seats.',cancel:'Cancel',leave:'Leave game',again:'Play again',btn:'Ludo',
+const LT_={en:{title:'Ludo',back:'Back to debates',modeQ:'Choose a mode',m1:'1 vs 1',m2:'2 vs 2 (teams)',m3:'3 players',m4:'4 players',find:'Find random players',cpu:'Play vs computer',rules:'Everyone rolls once to start: the highest roll goes first. Roll a 6 to bring a token out. A 6, a capture or reaching home gives another roll, but three 6s in a row ends your turn. Start and star squares are safe, and you need the exact number to reach home.',searching:'Looking for players',fill:'If not enough people join within 45 seconds, computer players fill the empty seats.',cancel:'Cancel',leave:'Leave game',again:'Play again',btn:'Ludo',
  roll:'Your turn: roll the dice',pick:'Pick a highlighted token',wait:n=>'Waiting for '+n,wins:n=>n+' wins!',team:t=>'Team '+t,you:'You',cpuN:k=>'Computer '+k,noOnline:"Online play isn't available on this link yet, so you're playing the computer.",
  rolled:(n,d)=>n+' rolled '+d,noMove:(n,d)=>n+' rolled '+d+': no moves',three:n=>n+' rolled three 6s: turn lost',cap:(a,b)=>a+' captured '+b,home:n=>n+' got a token home',left:n=>n+' left. The computer plays for them.'},
-bn:{title:'লুডু',back:'বিতর্কে ফিরে যাও',modeQ:'মোড বেছে নাও',m1:'১ বনাম ১',m2:'২ বনাম ২ (দল)',m3:'৩ জন',m4:'৪ জন',find:'অচেনা খেলোয়াড় খোঁজো',cpu:'কম্পিউটারের সাথে খেলো',rules:'গুটি বের করতে ৬ লাগবে। ৬, কাটা বা ঘরে পৌঁছালে আবার চাল। শুরুর ঘর আর তারা চিহ্নের ঘর নিরাপদ।',searching:'খেলোয়াড় খোঁজা হচ্ছে',fill:'২০ সেকেন্ডে যথেষ্ট মানুষ না এলে কম্পিউটার খালি জায়গায় খেলবে।',cancel:'বাতিল',leave:'খেলা ছাড়ো',again:'আবার খেলো',btn:'লুডু',
+bn:{title:'লুডু',back:'বিতর্কে ফিরে যাও',modeQ:'মোড বেছে নাও',m1:'১ বনাম ১',m2:'২ বনাম ২ (দল)',m3:'৩ জন',m4:'৪ জন',find:'অচেনা খেলোয়াড় খোঁজো',cpu:'কম্পিউটারের সাথে খেলো',rules:'গুটি বের করতে ৬ লাগবে। ৬, কাটা বা ঘরে পৌঁছালে আবার চাল। শুরুর ঘর আর তারা চিহ্নের ঘর নিরাপদ।',searching:'খেলোয়াড় খোঁজা হচ্ছে',fill:'৪৫ সেকেন্ডে যথেষ্ট মানুষ না এলে কম্পিউটার খালি জায়গায় খেলবে।',cancel:'বাতিল',leave:'খেলা ছাড়ো',again:'আবার খেলো',btn:'লুডু',
  roll:'তোমার পালা: ছক্কা চালো',pick:'আলো জ্বলা একটা গুটি বেছে নাও',wait:n=>n+'-এর অপেক্ষা',wins:n=>n+' জিতেছে!',team:t=>'দল '+t,you:'তুমি',cpuN:k=>'কম্পিউটার '+k,noOnline:'এই লিংকে এখনো অনলাইন খেলা চালু নেই, তাই তুমি কম্পিউটারের সাথে খেলছ।',
  rolled:(n,d)=>n+' চাললো '+d,noMove:(n,d)=>n+' চাললো '+d+': চাল নেই',three:n=>n+' পরপর তিনটা ৬: পালা শেষ',cap:(a,b)=>a+' কাটলো '+b+'-এর গুটি',home:n=>n+' একটা গুটি ঘরে নিলো',left:n=>n+' চলে গেছে। কম্পিউটার খেলছে।'}};
 LT_.en.scopeQ='Find players from';LT_.en.sD='My district';LT_.en.sV='My division';LT_.en.sAll='All Bangladesh';LT_.bn.scopeQ='খেলোয়াড় খোঁজো';LT_.bn.sD='আমার জেলা';LT_.bn.sV='আমার বিভাগ';LT_.bn.sAll='সারা বাংলাদেশ';
@@ -1137,7 +1137,7 @@ function findL(){if(!db){toast(LT().noOnline);startCpu();return}
   if(!fresh.some(q=>q.id===S.anon))fresh.push({id:S.anon,nick:nickName(),since:t0});
   fresh.sort((a,b)=>Number(a.since)-Number(b.since));
   if(fresh[0].id!==S.anon)return;
-  if(fresh.length>=need||el>=20){const ps=fresh.slice(0,need).map(q=>({anon:q.id,nick:q.nick||'Player',loc:String(q.loc||(q.id===S.anon&&S.loc?S.loc.d:''))}));stopSearch();
+  if(fresh.length>=need||el>=45){const ps=fresh.slice(0,need).map(q=>({anon:q.id,nick:q.nick||'Player',loc:String(q.loc||(q.id===S.anon&&S.loc?S.loc.d:''))}));stopSearch();
    LG=newGameL(lMode,ps);lOnline=true;const g=LG.id;
    db.doc('ludo/'+g).set(JSON.parse(JSON.stringify(LG))).then(()=>{ps.slice(1).forEach(p=>db.doc('lq/'+p.anon).update({gid:g}).catch(()=>{}))}).catch(()=>{});
    joinL(g);scheduleL()}},1000);
@@ -1488,8 +1488,8 @@ function applyLangF(){const t=W2();$('#fkTitle').textContent=t.tFuchka;$('#fkSL'
 $('#fkGo').onclick=()=>{if(fkMode==='duel')fdFind();else fkStart()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)fkStop(true)});
 /* ---- Fuchka Rush 1 vs 1 ---- */
-const FD_={en:{solo:'Solo',duel:'1 vs 1',how:'Race a random player. You both get exactly the same fuchkas at the same time, and you can see each other\'s score live. Highest score after 30 seconds wins.',find:'Find an opponent',wait:'Looking for an opponent…',fill:'If no one joins within 20 seconds, you\'ll play against the computer.',cancel:'Cancel',you:'You',cpu:'Computer',get:'Get ready!',waitOpp:'Waiting for your opponent to finish…',win:'You win!',lose:'You lost!',draw:'It\'s a draw!',vs:(a,b)=>a+' vs '+b,again:'Find a new opponent',cpuNote:'Wins against the computer don\'t count for the leaderboard.',left:'Your opponent left. You win!'},
-bn:{solo:'একা',duel:'১ বনাম ১',how:'একজন অচেনা খেলোয়াড়ের সাথে প্রতিযোগিতা করো। দুজনেই একই সময়ে একদম একই ফুচকা পাবে, আর একে অপরের স্কোর সাথে সাথে দেখা যাবে। ৩০ সেকেন্ড শেষে যার স্কোর বেশি সে জিতবে।',find:'প্রতিপক্ষ খোঁজো',wait:'প্রতিপক্ষ খোঁজা হচ্ছে…',fill:'২০ সেকেন্ডে কেউ না এলে কম্পিউটারের সাথে খেলবে।',cancel:'বাতিল',you:'তুমি',cpu:'কম্পিউটার',get:'রেডি হও!',waitOpp:'প্রতিপক্ষের শেষ হওয়ার অপেক্ষা…',win:'তুমি জিতেছো!',lose:'তুমি হেরে গেছো!',draw:'ড্র হয়েছে!',vs:(a,b)=>a+' বনাম '+b,again:'নতুন প্রতিপক্ষ খোঁজো',cpuNote:'কম্পিউটারের সাথে জিতলে লিডারবোর্ডে গোনা হয় না।',left:'প্রতিপক্ষ চলে গেছে। তুমি জিতেছো!'}};
+const FD_={en:{solo:'Solo',duel:'1 vs 1',how:'Race a random player. You both get exactly the same fuchkas at the same time, and you can see each other\'s score live. Highest score after 30 seconds wins.',find:'Find an opponent',wait:'Looking for an opponent…',fill:'If no one joins within 45 seconds, you\'ll play against the computer.',cancel:'Cancel',you:'You',cpu:'Computer',get:'Get ready!',waitOpp:'Waiting for your opponent to finish…',win:'You win!',lose:'You lost!',draw:'It\'s a draw!',vs:(a,b)=>a+' vs '+b,again:'Find a new opponent',cpuNote:'Wins against the computer don\'t count for the leaderboard.',left:'Your opponent left. You win!'},
+bn:{solo:'একা',duel:'১ বনাম ১',how:'একজন অচেনা খেলোয়াড়ের সাথে প্রতিযোগিতা করো। দুজনেই একই সময়ে একদম একই ফুচকা পাবে, আর একে অপরের স্কোর সাথে সাথে দেখা যাবে। ৩০ সেকেন্ড শেষে যার স্কোর বেশি সে জিতবে।',find:'প্রতিপক্ষ খোঁজো',wait:'প্রতিপক্ষ খোঁজা হচ্ছে…',fill:'৪৫ সেকেন্ডে কেউ না এলে কম্পিউটারের সাথে খেলবে।',cancel:'বাতিল',you:'তুমি',cpu:'কম্পিউটার',get:'রেডি হও!',waitOpp:'প্রতিপক্ষের শেষ হওয়ার অপেক্ষা…',win:'তুমি জিতেছো!',lose:'তুমি হেরে গেছো!',draw:'ড্র হয়েছে!',vs:(a,b)=>a+' বনাম '+b,again:'নতুন প্রতিপক্ষ খোঁজো',cpuNote:'কম্পিউটারের সাথে জিতলে লিডারবোর্ডে গোনা হয় না।',left:'প্রতিপক্ষ চলে গেছে। তুমি জিতেছো!'}};
 const FDT=()=>FD_[S.lang]||FD_.en;
 let fkMode=st.get('fkmode','solo');
 const DU={id:'',me:0,nick:'',loc:'',bot:false,opp:0,oppDone:false,unsub:null,search:null,push:null,cd:null,botT:null,phase:'menu'};
@@ -1513,7 +1513,7 @@ function fdFind(){acL();fdQuit();FK.score=0;DU.opp=0;$('#fkRes').hidden=true;
  const u2=db.collection('fq').where('fid','==','').onSnapshot(sn=>{Q=sn.docs.map(d=>Object.assign({},d.data(),{id:d.id}))},()=>{});
  const hb=setInterval(()=>{db.doc('fq/'+S.anon).update({seen:Date.now()}).catch(()=>{})},8000);
  const tk=setInterval(()=>{const el=Math.floor((Date.now()-t0)/1000);$('#fdWaitN').textContent='0:'+String(el).padStart(2,'0');
-  if(failed||el>=20){fdStopSearch();fdBot();return}
+  if(failed||el>=45){fdStopSearch();fdBot();return}
   const fresh=Q.filter(q=>!q.fid&&q.id!==S.anon&&Date.now()-Number(q.seen)<25000).sort((a,b)=>Number(a.since)-Number(b.since));if(!fresh.length)return;
   const all=fresh.concat([{id:S.anon,since:t0}]).sort((a,b)=>Number(a.since)-Number(b.since));if(all[0].id!==S.anon)return;
   const o=fresh[0],fid='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);fdStopSearch(false);
