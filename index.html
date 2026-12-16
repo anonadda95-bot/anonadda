@@ -766,6 +766,7 @@ function send(text){
  const w=$('#warn');
  if(Date.now()-lastSend<(S.room==='politics'||room_().party?6000:3000)){w.textContent=L().slow;return}
  const bad=check(text);if(bad){w.textContent=bad;return}
+ if(!db&&window.__fbReady){w.textContent='Connecting… send again in a second.';return}
  w.textContent='';lastSend=Date.now();S.stats.msgs++;S.stats.pts+=1;save();renderStats();
  const m={id:rid(),room:S.room,nick:nickName(),side:S.my[cur.key]||'',text,ts:Date.now(),reports:0,a:S.anon,loc:S.loc?S.loc.d:''};
  if(replyTo){m.re={nick:replyTo.nick,text:replyTo.text};replyTo=null;$('#rbar').hidden=true}
@@ -885,7 +886,7 @@ function subMsgs(){
  try{unsubMsgs=db.collection('msgs').where('room','==',S.room).orderBy('ts','desc').limit(50).onSnapshot(on,()=>{try{unsubMsgs=db.collection('msgs').where('room','==',S.room).limit(80).onSnapshot(on,()=>{})}catch(e){}})}catch(e){}
 }
 const TALLY=()=>!!(window.firebase&&firebase.firestore&&firebase.firestore.FieldValue&&firebase.firestore.FieldValue.increment);
-function castVote(key,side){if(!db)return Promise.resolve();const loc=S.loc?S.loc.d:'',v={qkey:key,choice:side,a:S.anon,ts:Date.now(),loc};
+function castVote(key,side){if(!db)return window.__fbReady?window.__fbReady.then(()=>castVote(key,side)):Promise.resolve();const loc=S.loc?S.loc.d:'',v={qkey:key,choice:side,a:S.anon,ts:Date.now(),loc};
  if(!TALLY())return db.doc('votes/'+key+'__'+S.anon).set(v);
  const inc=firebase.firestore.FieldValue.increment(1),t={[side]:inc};if(DLL[loc])t.d={[loc]:{[side]:inc}};
  const b=db.batch();b.set(db.doc('votes/'+key+'__'+S.anon),v);b.set(db.doc('tally/'+key),t,{merge:true});return b.commit()}
@@ -1387,9 +1388,12 @@ const FC=window.FIREBASE_CONFIG;
 if(window.firebase&&FC&&FC.apiKey&&!/PASTE/.test(FC.apiKey)){
  try{
   firebase.initializeApp(FC);
+  try{firebase.firestore().settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}
+  let fbRes;window.__fbReady=new Promise(r=>fbRes=r);window.__fbRes=()=>fbRes();
   if(FC.appCheckSiteKey&&!/PASTE/.test(FC.appCheckSiteKey)){try{firebase.appCheck().activate(FC.appCheckSiteKey,true)}catch(e){console.warn('App Check',e)}}
   firebase.auth().signInAnonymously().then(c=>{
    S.anon=c.user.uid;st.set('anon',S.anon);authed=true;db=firebase.firestore();
+   window.__fbRes();
    subMsgs();subVotes();subQotd();subIdeas();presence();
    setInterval(presence,60000);
    window.__pp=()=>{if(document.hidden)return;const r=S.room;db.collection('presence').where('r','==',r).where('seen','>',Date.now()-150000).limit(60).get().then(sn=>{peers=peers.filter(x=>x.r!==r).concat(sn.docs.filter(d=>d.id!==S.anon).map(d=>({r})));renderOnline()}).catch(()=>{})};
