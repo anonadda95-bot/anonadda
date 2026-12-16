@@ -1,0 +1,232 @@
+rules_version = '2';
+// Anon Adda security rules. Paste into Firebase console > Firestore Database > Rules, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isMod() { return signedIn() && exists(/databases/$(database)/documents/mods/$(me())); }
+    function banned() { return signedIn() && exists(/databases/$(database)/documents/banned/$(me())); }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // Chat messages: anyone can read; you can only post as yourself; others can only add +1 report.
+    match /msgs/{id} {
+      allow read: if true;
+      allow create: if signedIn() && !banned()
+        && request.resource.data.a == me()
+        && request.resource.data.id == id
+        && str(request.resource.data.text, 140)
+        && str(request.resource.data.nick, 40)
+        && str(request.resource.data.room, 20)
+        && request.resource.data.reports == 0;
+      allow update: if isMod()
+        || (signedIn() && !banned() && onlyChanged(['reports'])
+            && request.resource.data.reports == resource.data.reports + 1);
+      allow delete: if isMod();
+    }
+
+    // Votes: one per person per question, only your own.
+    match /votes/{id} {
+      allow read: if true;
+      allow create: if signedIn() && !banned()
+        && request.resource.data.a == me()
+        && id.matches('.*__' + me())
+        && request.resource.data.choice in ['A', 'B'];
+      allow delete: if isMod();
+    }
+
+    // Running vote totals per question. Each person can add exactly one vote, in the same
+    // write as their own vote record, so totals can't be pushed up by hand.
+    function tallyOk(key) {
+      let vpath = /databases/$(database)/documents/votes/$(key + '__' + me());
+      let v = getAfter(vpath).data;
+      let old = resource == null ? {} : resource.data;
+      let nw = request.resource.data;
+      let od = old.get('d', {});
+      let nd = nw.get('d', {});
+      let ol = od.get(v.loc, {});
+      let nl = nd.get(v.loc, {});
+      return !exists(vpath) && existsAfter(vpath)
+        && nw.keys().hasOnly(['A', 'B', 'd'])
+        && nw.get('A', 0) == old.get('A', 0) + (v.choice == 'A' ? 1 : 0)
+        && nw.get('B', 0) == old.get('B', 0) + (v.choice == 'B' ? 1 : 0)
+        && nd.diff(od).affectedKeys().hasOnly([v.loc])
+        && (nd.diff(od).affectedKeys().size() == 0
+          || (nl.keys().hasOnly(['A', 'B'])
+            && nl.get('A', 0) == ol.get('A', 0) + (v.choice == 'A' ? 1 : 0)
+            && nl.get('B', 0) == ol.get('B', 0) + (v.choice == 'B' ? 1 : 0)));
+    }
+    match /tally/{key} {
+      allow read: if true;
+      allow create, update: if signedIn() && !banned() && tallyOk(key);
+      allow delete: if isMod();
+    }
+
+    // Question ideas: anyone can add; others can only add +1 upvote.
+    match /ideas/{id} {
+      allow read: if true;
+      allow create: if signedIn() && !banned()
+        && str(request.resource.data.a, 60) && str(request.resource.data.b, 60)
+        && request.resource.data.up == 0 && request.resource.data.reports == 0;
+      allow update: if isMod()
+        || (signedIn() && !banned() && onlyChanged(['up']) && request.resource.data.up == resource.data.up + 1);
+      allow delete: if isMod();
+    }
+
+    // Who is in which room (anonymous ids only).
+    match /presence/{uid} {
+      allow read: if true;
+      allow write: if signedIn() && uid == me();
+    }
+
+    // Floating emoji reactions.
+    match /reacts/{id} {
+      allow read: if true;
+      allow create: if signedIn() && !banned()
+        && request.resource.data.a == me()
+        && request.resource.data.e in ['😂', '🔥', '👏'];
+      allow delete: if isMod();
+    }
+
+    // Ludo matchmaking queue: your own ticket; the match-maker may only set the game id.
+    match /lq/{uid} {
+      allow read: if signedIn();
+      allow create, delete: if signedIn() && uid == me();
+      allow update: if signedIn() && (uid == me() || onlyChanged(['gid']));
+    }
+
+    // Ludo games: only the human players in the game can change it.
+    match /ludo/{gid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && me() in request.resource.data.ids;
+      allow update: if signedIn() && me() in resource.data.ids;
+      allow delete: if isMod();
+    }
+
+    // Which District? daily scores: one per person per day, score 0-5.
+    match /gscores/{id} {
+      allow read: if true;
+      allow create: if signedIn() && !banned()
+        && request.resource.data.a == me()
+        && id == request.resource.data.date + '_' + me()
+        && request.resource.data.score is int
+        && request.resource.data.score >= 0 && request.resource.data.score <= 5;
+      allow update, delete: if isMod();
+    }
+
+    // Caption Battle: one caption per person per day; others can only add +1 upvote or +1 report.
+    match /caps/{id} {
+      allow read: if true;
+      allow create: if signedIn() && !banned()
+        && request.resource.data.a == me()
+        && request.resource.data.id == id
+        && id == 'c' + request.resource.data.day + '_' + me()
+        && str(request.resource.data.text, 80)
+        && str(request.resource.data.nick, 40)
+        && request.resource.data.up == 0 && request.resource.data.reports == 0;
+      allow update: if isMod()
+        || (signedIn() && !banned() && onlyChanged(['up']) && request.resource.data.up == resource.data.up + 1)
+        || (signedIn() && !banned() && onlyChanged(['reports']) && request.resource.data.reports == resource.data.reports + 1);
+      allow delete: if isMod();
+    }
+
+    // Stranger Chat queue: your own ticket; the match-maker may only set the chat id.
+    match /sq/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && !banned() && uid == me() && request.resource.data.a == me();
+      allow delete: if signedIn() && uid == me();
+      allow update: if signedIn() && (uid == me() || (onlyChanged(['pid']) && resource.data.pid == ''));
+    }
+
+    // Stranger Chat pair: only the two people in it (and moderators) can see it.
+    match /sc/{id} {
+      allow read: if isMod() || (signedIn() && me() in resource.data.ids);
+      allow create: if signedIn() && !banned()
+        && request.resource.data.id == id
+        && request.resource.data.ids is list && request.resource.data.ids.size() == 2
+        && me() in request.resource.data.ids
+        && request.resource.data.end == '' && request.resource.data.reports == 0;
+      allow update: if isMod() || (signedIn() && me() in resource.data.ids && (
+        (onlyChanged(['end']) && request.resource.data.end == me())
+        || (onlyChanged(['reports']) && request.resource.data.reports == resource.data.reports + 1)));
+      allow delete: if isMod();
+    }
+
+    // Stranger Chat messages: only the two people in the chat, while it is still open.
+    match /sm/{id} {
+      allow read: if isMod() || (signedIn() && me() in resource.data.ids);
+      allow create: if signedIn() && !banned()
+        && request.resource.data.id == id
+        && request.resource.data.a == me()
+        && str(request.resource.data.text, 140)
+        && request.resource.data.ids == get(/databases/$(database)/documents/sc/$(request.resource.data.pid)).data.ids
+        && me() in request.resource.data.ids
+        && get(/databases/$(database)/documents/sc/$(request.resource.data.pid)).data.end == '';
+      allow delete: if isMod();
+    }
+
+    // Weekly game points: one row per person per game per week; points can only go up.
+    match /wk/{id} {
+      allow read: if true;
+      allow create, update: if signedIn() && !banned()
+        && request.resource.data.a == me()
+        && request.resource.data.g in ['fuchka', 'fduel', 'ludo', 'which']
+        && request.resource.data.gw == request.resource.data.g + '_' + request.resource.data.w
+        && id == request.resource.data.gw + '_' + me()
+        && str(request.resource.data.nick, 40)
+        && request.resource.data.pts is int && request.resource.data.pts >= 0 && request.resource.data.pts <= 100000
+        && (resource == null || request.resource.data.pts >= resource.data.pts);
+      allow delete: if isMod();
+    }
+
+    // Fuchka Rush 1 vs 1 queue: your own ticket; the match-maker may only set the match id.
+    match /fq/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && !banned() && uid == me() && request.resource.data.a == me();
+      allow delete: if signedIn() && uid == me();
+      allow update: if signedIn() && (uid == me() || (onlyChanged(['fid']) && resource.data.fid == ''));
+    }
+
+    // Fuchka Rush 1 vs 1 match: each player can only change their own score and finished flag.
+    match /fd/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && !banned() && request.resource.data.id == id
+        && request.resource.data.ids is list && request.resource.data.ids.size() == 2
+        && me() in request.resource.data.ids
+        && request.resource.data.s0 == 0 && request.resource.data.s1 == 0;
+      allow update: if signedIn() && (
+        (resource.data.ids[0] == me() && onlyChanged(['s0', 'd0']) && request.resource.data.s0 is int && request.resource.data.s0 >= 0 && request.resource.data.s0 <= 5000)
+        || (resource.data.ids[1] == me() && onlyChanged(['s1', 'd1']) && request.resource.data.s1 is int && request.resource.data.s1 >= 0 && request.resource.data.s1 <= 5000));
+      allow delete: if isMod();
+    }
+
+    // Which District? player clues: one writer; others can only add +1 right, +1 wrong or +1 report.
+    match /clues/{id} {
+      allow read: if true;
+      allow create: if signedIn() && !banned()
+        && request.resource.data.a == me()
+        && request.resource.data.id == id
+        && str(request.resource.data.text, 100)
+        && str(request.resource.data.nick, 40)
+        && request.resource.data.right == 0 && request.resource.data.wrong == 0 && request.resource.data.reports == 0;
+      allow update: if isMod()
+        || (signedIn() && !banned() && request.resource.data.a == resource.data.a && (
+          (onlyChanged(['right']) && request.resource.data.right == resource.data.right + 1)
+          || (onlyChanged(['wrong']) && request.resource.data.wrong == resource.data.wrong + 1)
+          || (onlyChanged(['reports']) && request.resource.data.reports == resource.data.reports + 1)));
+      allow delete: if isMod();
+    }
+
+    // Moderators are added by hand in the Firebase console (collection "mods", document id = their user id).
+    match /mods/{uid} {
+      allow read: if signedIn() && uid == me();
+      allow write: if false;
+    }
+
+    // Blocked users.
+    match /banned/{uid} {
+      allow read: if isMod() || (signedIn() && uid == me());
+      allow write: if isMod();
+    }
+  }
+}

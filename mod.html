@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Anon Adda moderator</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f6fa,#0f1117);--card:light-dark(#fff,#1a1d27);--soft:light-dark(#eef0f6,#242836);--ink:light-dark(#151826,#eef0f6);--mut:light-dark(#646a80,#9aa1b5);--line:light-dark(#e3e5ee,#2b2f3d);--a:#e8177d;--b:#0f9ea0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+[hidden]{display:none!important}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+h1{margin:0 0 4px;font-size:30px}h1 i{font-style:normal;color:var(--a)}
+.dim{color:var(--mut);font-size:14px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:14px 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:700;background:var(--soft);color:var(--ink)}
+button.pri{background:var(--a);color:#fff}button.del{background:#c62828;color:#fff}button.blk{background:var(--ink);color:var(--card)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.item{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:6px}
+.item:first-child{border-top:0}
+.meta{font-size:13px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+.text{font-size:17px;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+code{background:var(--soft);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.badge{background:#c62828;color:#fff;border-radius:6px;padding:0 6px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>Anon <i>Adda</i> moderator</h1>
+ <p class="dim">Only people listed as moderators can delete messages or block users. <a href="./" style="color:inherit">Back to the site</a></p>
+
+ <div class="card" id="signin">
+  <p>Sign in with the Google account you use for moderating.</p>
+  <button class="pri" id="gBtn" type="button">Sign in with Google</button>
+  <p class="dim" id="cfgMsg" hidden>Firebase settings are missing. Fill in firebase-config.js first.</p>
+ </div>
+
+ <div class="card" id="notmod" hidden>
+  <p><b>You're signed in, but you're not a moderator yet.</b></p>
+  <p>Your user ID is: <code id="uid"></code> <button type="button" id="copyUid">Copy</button></p>
+  <p class="dim">To make yourself a moderator: Firebase console &gt; Firestore Database &gt; Start collection <code>mods</code> &gt; Document ID = your user ID above &gt; add any field (for example <code>name</code> = your name) &gt; Save. Then reload this page.</p>
+  <button type="button" id="out1">Sign out</button>
+ </div>
+
+ <div id="panel" hidden>
+  <div class="tabs" id="tabs">
+   <button type="button" data-v="reported" aria-pressed="true">Reported messages</button>
+   <button type="button" data-v="latest" aria-pressed="false">Latest messages</button>
+   <button type="button" data-v="ideas" aria-pressed="false">Question ideas</button>
+   <button type="button" data-v="caps" aria-pressed="false">Captions</button>
+   <button type="button" data-v="clues" aria-pressed="false">District clues</button>
+   <button type="button" data-v="str" aria-pressed="false">Stranger Chat reports</button>
+   <button type="button" data-v="banned" aria-pressed="false">Blocked users</button>
+   <button type="button" id="out2">Sign out</button>
+  </div>
+  <div class="card"><div id="list"><p class="dim">Loading…</p></div></div>
+ </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const FC=window.FIREBASE_CONFIG;
+let db=null,view='reported',unsub=null,me=null;
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e};
+const when=ts=>{const d=new Date(Number(ts)||0);return d.toLocaleString()};
+const btn=(cls,label,fn)=>{const b=el('button',cls,label);b.type='button';b.onclick=fn;return b};
+
+if(!window.firebase||!FC||!FC.apiKey||/PASTE/.test(FC.apiKey)){$('#cfgMsg').hidden=false;$('#gBtn').disabled=true}
+else{
+ firebase.initializeApp(FC);if(FC.appCheckSiteKey&&!/PASTE/.test(FC.appCheckSiteKey)){try{firebase.appCheck().activate(FC.appCheckSiteKey,true)}catch(e){}}db=firebase.firestore();
+ $('#gBtn').onclick=()=>firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>alertBox(e.message));
+ const out=()=>firebase.auth().signOut();$('#out1').onclick=out;$('#out2').onclick=out;
+ firebase.auth().onAuthStateChanged(async u=>{
+  me=u;$('#signin').hidden=!!(u&&!u.isAnonymous);$('#notmod').hidden=true;$('#panel').hidden=true;
+  if(!u||u.isAnonymous)return;
+  let mod=false;try{mod=(await db.doc('mods/'+u.uid).get()).exists}catch(e){}
+  if(!mod){$('#uid').textContent=u.uid;$('#notmod').hidden=false;return}
+  $('#panel').hidden=false;show(view);
+ });
+}
+$('#copyUid').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('#uid').textContent).catch(()=>{})};
+function alertBox(t){const l=$('#list');if(l){l.textContent='';l.appendChild(el('p','dim',t))}}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;show(b.dataset.v)});
+function show(v){view=v;document.querySelectorAll('#tabs button[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+ if(unsub){unsub();unsub=null}
+ let q;
+ if(v==='reported')q=db.collection('msgs').where('reports','>',0);
+ else if(v==='latest')q=db.collection('msgs').orderBy('ts','desc').limit(80);
+ else if(v==='ideas')q=db.collection('ideas').orderBy('ts','desc').limit(80);
+ else if(v==='caps')q=db.collection('caps').orderBy('ts','desc').limit(80);
+ else if(v==='clues')q=db.collection('clues').orderBy('ts','desc').limit(80);
+ else if(v==='str')q=db.collection('sc').where('reports','>',0);
+ else q=db.collection('banned');
+ unsub=q.onSnapshot(sn=>render(v,sn.docs.map(d=>Object.assign({},d.data(),{_id:d.id}))),e=>alertBox('Could not load: '+e.message));
+}
+function block(a,nick){if(!a)return;if(!confirm('Block '+(nick||'this user')+'? They will not be able to post.'))return;db.doc('banned/'+a).set({nick:String(nick||''),ts:Date.now(),by:me.uid})}
+function render(v,rows){const l=$('#list');l.textContent='';
+ if(v==='reported'||v==='str')rows.sort((a,b)=>(b.reports||0)-(a.reports||0));
+ if(!rows.length){l.appendChild(el('p','dim',v==='reported'||v==='str'?'No reports. Nice.':'Nothing here yet.'));return}
+ rows.forEach(r=>{const it=el('div','item');
+  if(v==='reported'||v==='latest'){
+   const m=el('div','meta');m.append(el('b','',r.nick||'?'),el('span','',r.room||''),el('span','',when(r.ts)));if(r.reports)m.appendChild(el('span','badge',r.reports+' reports'));
+   it.append(m,el('div','text',r.text||''));
+   const a=el('div','acts');a.append(btn('del','Delete message',()=>{if(confirm('Delete this message?'))db.doc('msgs/'+r._id).delete()}),btn('blk','Block this user',()=>block(r.a,r.nick)));
+   if(r.reports)a.appendChild(btn('','Clear reports',()=>db.doc('msgs/'+r._id).update({reports:0})));
+   it.appendChild(a);
+  }else if(v==='str'){
+   const n=r.nicks||[],ids=r.ids||[];
+   const m=el('div','meta');m.append(el('b','',(n[0]||'?')+'  and  '+(n[1]||'?')),el('span','',when(r.ts)),el('span','badge',(r.reports||0)+' reports'));
+   const box=el('div','text','Loading chat…');it.append(m,box);
+   db.collection('sm').where('pid','==',r._id).get().then(sn=>{const ms=sn.docs.map(d=>d.data()).sort((a,b)=>a.ts-b.ts);box.textContent='';
+    if(!ms.length)box.textContent='(no messages)';
+    ms.forEach(x=>{const ln=el('div','',(x.a===ids[0]?n[0]:n[1]||'?')+': '+(x.text||''));box.appendChild(ln)})}).catch(e=>{box.textContent='Could not load: '+e.message});
+   const a=el('div','acts');a.append(btn('blk','Block '+(n[0]||'first'),()=>block(ids[0],n[0])),btn('blk','Block '+(n[1]||'second'),()=>block(ids[1],n[1])),btn('','Clear reports',()=>db.doc('sc/'+r._id).update({reports:0})),btn('del','Delete chat',()=>{if(confirm('Delete this chat?'))db.collection('sm').where('pid','==',r._id).get().then(sn=>Promise.all(sn.docs.map(d=>d.ref.delete()))).then(()=>db.doc('sc/'+r._id).delete())}));it.appendChild(a);
+  }else if(v==='clues'){
+   const m=el('div','meta');m.append(el('b','',r.nick||'?'),el('span','','Answer: '+(r.d||'?')),el('span','',(r.right||0)+' right · '+(r.wrong||0)+' wrong'),el('span','',when(r.ts)));if(r.reports)m.appendChild(el('span','badge',r.reports+' reports'));
+   it.append(m,el('div','text',r.text||''));
+   const a=el('div','acts');a.append(btn('del','Delete clue',()=>{if(confirm('Delete this clue?'))db.doc('clues/'+r._id).delete()}),btn('blk','Block this user',()=>block(r.a,r.nick)));it.appendChild(a);
+  }else if(v==='caps'){
+   const m=el('div','meta');m.append(el('b','',r.nick||'?'),el('span','',(r.up||0)+' upvotes'),el('span','',when(r.ts)));if(r.reports)m.appendChild(el('span','badge',r.reports+' reports'));
+   it.append(m,el('div','text',r.text||''));
+   const a=el('div','acts');a.append(btn('del','Delete caption',()=>{if(confirm('Delete this caption?'))db.doc('caps/'+r._id).delete()}),btn('blk','Block this user',()=>block(r.a,r.nick)));it.appendChild(a);
+  }else if(v==='ideas'){
+   it.append(el('div','text',(r.a||'')+'  or  '+(r.b||'')),el('div','meta',(r.up||0)+' upvotes · '+when(r.ts)));
+   const a=el('div','acts');a.append(btn('del','Delete idea',()=>db.doc('ideas/'+r._id).delete()));it.appendChild(a);
+  }else{
+   it.append(el('div','text',r.nick||'(no nickname)'),el('div','meta','Blocked '+when(r.ts)+' · id '+r._id));
+   const a=el('div','acts');a.append(btn('','Unblock',()=>db.doc('banned/'+r._id).delete()));it.appendChild(a);
+  }
+  l.appendChild(it)});
+}
+}
+</script>
+</body>
+</html>
